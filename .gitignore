@@ -3,3 +3,4 @@ evidence/*/logs/
 setup-project-harness.zip
 tools/validation/out/
 __pycache__/
+.claude/worktrees/
