@@ -1,0 +1,5 @@
+.worktrees/
+evidence/*/logs/
+setup-project-harness.zip
+tools/validation/out/
+__pycache__/

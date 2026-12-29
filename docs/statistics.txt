@@ -1,0 +1,32 @@
+ROI Extraction Statistics
+================================================================================
+
+Total ROIs extracted: 15380
+
+ROIs per class:
+  Class 1: 2881
+  Class 2: 117
+  Class 3: 10539
+  Class 4: 1843
+
+ROIs per defect subtype:
+  general: 6603
+  compact_blob: 4756
+  linear_scratch: 3620
+  irregular: 401
+
+ROIs per background type:
+  complex_pattern: 9071
+  vertical_stripe: 2514
+  smooth: 2304
+  horizontal_stripe: 1385
+  textured: 106
+
+Average scores:
+  Suitability: 0.669
+  Matching: 0.728
+  Continuity: 0.638
+
+Recommendation distribution:
+  acceptable: 11266
+  suitable: 4114
