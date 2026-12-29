@@ -54,4 +54,4 @@
 - `summary.csv`: K, group, n_images, defect_share, n_c1, n_c2, n_c3, n_c4.
 
 ## summary.json
-단계별 입력/출력 개수, 소요 시간(초), 기대값 대조 결과(`defects` 13,608개와 class별 하한), 실행 옵션.
+단계별 입력/출력 개수, 소요 시간(초), 기대값 대조 결과(`defects` 13,606개와 class별 하한), 실행 옵션.

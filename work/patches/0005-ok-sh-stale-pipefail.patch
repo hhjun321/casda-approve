@@ -1,0 +1,12 @@
+--- a/.harness/scripts/ok.sh
++++ b/.harness/scripts/ok.sh
+@@ -17,7 +17,8 @@
+ has() { grep -F "\"task\":\"$task\"" .harness/ledger.jsonl 2>/dev/null | grep -qF "\"item\":\"$1\""; }
+ # 승인 뒤 산출물이 바뀐 항목인지: 그 항목이 여는 단계의 게이트가 "바뀌었습니다"로 막힘
+ stale() { local nx; case "$1" in spec) nx=plan;; plan) nx=tasks;; tasks) nx=implement;; implement) nx=merge;; esac
+-  bash .harness/scripts/gate.sh "$task" "$nx" 2>/dev/null | grep -q '바뀌었습니다'; }
++  # pipefail에서 gate.sh rc 1이 파이프 결과를 덮으므로 출력을 먼저 받는다
++  local o; o=$(bash .harness/scripts/gate.sh "$task" "$nx" 2>/dev/null || true); [[ $o == *바뀌었습니다* ]]; }
+ merged=0; grep -q '작은 작업 합치기 적용' "$w/spec.md" && merged=1
+ files_of() {
+   case "$1" in

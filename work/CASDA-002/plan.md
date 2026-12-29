@@ -34,8 +34,8 @@ requirements.txt
 - 입력: `train.csv` 중 split이 `train`인 행. val/test 이미지는 쓰지 않는다.
 - class 행마다 RLE를 풀어 `cv2.connectedComponentsWithStats(connectivity=8)`로 나눈다. 성분 하나가 결함 하나다.
 - 결함마다 bbox, 면적, 성분 RLE(이미지 전체 좌표), aspect(`axis_major_length / axis_minor_length`, skimage regionprops, 부축 0이면 major), solidity를 구한다.
-- 크기 꼬리: class별 log10(면적)의 평균 μ, 표준편차 σ. 면적 < 10^(μ−2.5σ) → `tail="low"`, 면적 > 10^(μ+2.5σ) → `tail="high"`, 나머지 `"none"`. 모두 저장하고, 하위 단계는 `low`를 뺀다.
-- 기대값(약식 검증): `low` 제외 후 13,608개 (C1 2,071 / C2 218 / C3 9,995 / C4 1,324), 하한 C1 171 / C2 413 / C3 97 / C4 142px. 계산 방식이 같아 일치해야 한다(±1px 허용).
+- 크기 꼬리: class별 log10(면적)의 평균 μ, 표본 표준편차 σ(ddof=1). 면적 < 10^(μ−2.5σ) → `tail="low"`, 면적 > 10^(μ+2.5σ) → `tail="high"`, 나머지 `"none"`. 모두 저장하고, 하위 단계는 `low`를 뺀다.
+- 기대값: `low` 제외 후 13,606개 (C1 2,071 / C2 218 / C3 9,993 / C4 1,324), 하한 C1 171.1 / C2 413.1 / C3 97.1 / C4 141.6px(±0.1). 약식 검증의 13,608은 하한을 정수로 반올림한 부산물이다(`corrections.md` C1).
 
 ### steel_mask.py (1단계 4번)
 - `dark_mask(gray)`: 15×15 box blur 후 밝기 < `DARK_THR`(20) → 15×15 opening. True = 검은 영역.
@@ -79,7 +79,7 @@ requirements.txt
   - 검은 영역: 왼쪽 300px이 0인 이미지에서 검은 비율이 기대 범위.
   - 셀: 256×1600 입력 → (100, 5) 특징, 키 범위 0..242. AROMA 원본 함수와 같은 입력에 같은 값(AROMA 함수를 테스트 안에 그대로 복사해 대조).
 - smoke: 로컬에서 `--limit 200`으로 전체 단계를 돌려 산출물 계약(contract.md)을 검사한다. 결과는 `evidence/<회차>/`.
-- 전체 로컬 실행 1회: `defects` 기대값(13,608, 하한값) 대조. 나머지 단계는 Colab에서 돌린다.
+- 전체 로컬 실행 1회: `defects` 기대값(13,606, 하한값) 대조. 나머지 단계는 Colab에서 돌린다.
 
 ## 4. 구현 순서와 의존
 1. `rle`, `paths` → 2. `defects` → 3. `steel_mask` → 4. `cells` → 5. `empty_dist`, `groups`(병렬 가능) → 6. `stage1_prepare.py` → 7. 노트북.

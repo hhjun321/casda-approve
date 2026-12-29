@@ -7,7 +7,7 @@
 
 | 항목 | 내용 | 파일 | 완료 기준 |
 | --- | --- | --- | --- |
-| T1 | 경로·RLE·결함 추출 | `casda/__init__.py`, `casda/paths.py`, `casda/rle.py`, `casda/defects.py`, `tests/test_rle.py`, `tests/test_defects.py`, `requirements.txt` | RLE 왕복, 8-연결, 꼬리 테스트 통과. 로컬 전체 데이터에서 `tail != low` 13,608개, class별 하한 C1 171 / C2 413 / C3 97 / C4 142px(±1) |
+| T1 | 경로·RLE·결함 추출 | `casda/__init__.py`, `casda/paths.py`, `casda/rle.py`, `casda/defects.py`, `tests/test_rle.py`, `tests/test_defects.py`, `requirements.txt` | RLE 왕복, 8-연결, 꼬리 테스트 통과. 로컬 전체 데이터에서 `tail != low` 13,606개, class별 하한 C1 171.1 / C2 413.1 / C3 97.1 / C4 141.6px(±0.1), 표준편차는 표본 표준편차(ddof=1). 정정: `corrections.md` C1 |
 | T2 | 강판 mask·셀 특징 | `casda/steel_mask.py`, `casda/cells.py`, `tests/test_steel_mask.py`, `tests/test_cells.py` | 검은 영역 테스트 통과. AROMA `_extract_context_features` 복사본과 같은 입력에서 값 일치(상대오차 1e-6). 셀 shape (100,5), 키 0..242 |
 | T3 | 빈 경우 분포·bg 그룹 후보 | `casda/empty_dist.py`, `casda/groups.py`, `tests/test_empty_dist.py`, `tests/test_groups.py` | 합성 데이터에서 실제 결함이 빈 경우보다 지표가 크다. K별 라벨 길이 = 이미지 수, 샘플 그림 파일 생성 |
 | T4 | 진입점·노트북·smoke | `scripts/stage1_prepare.py`, `notebooks/01_stage1.ipynb`, `tests/test_contract.py` | `--limit 200` smoke가 모든 단계를 끝내고 산출물이 `contract.md`를 만족(`test_contract.py`가 smoke 출력 검사). 산출물 있으면 건너뛰기, `--force` 재생성 동작. 노트북 JSON 유효 |
