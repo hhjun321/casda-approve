@@ -1,3 +1,6 @@
+import importlib.util
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -55,8 +58,8 @@ def test_tail_marks_extremes_per_class():
         assert (g["tail"] == "none").mean() > 0.95
         lo, hi = bounds[c]
         lg = np.log10(g.area)
-        assert lo == pytest.approx(10 ** (lg.mean() - 2.5 * lg.std(ddof=0)))
-        assert hi == pytest.approx(10 ** (lg.mean() + 2.5 * lg.std(ddof=0)))
+        assert lo == pytest.approx(10 ** (lg.mean() - 2.5 * lg.std(ddof=1)))
+        assert hi == pytest.approx(10 ** (lg.mean() + 2.5 * lg.std(ddof=1)))
 
 
 def test_extract_uses_train_split_only(tmp_path):
@@ -76,3 +79,34 @@ def test_missing_env_names_the_variable(monkeypatch):
     monkeypatch.delenv("SPLIT", raising=False)
     with pytest.raises(SystemExit, match="SPLIT"):
         paths.env("SPLIT")
+
+
+def test_tail_compares_with_unrounded_bound(monkeypatch):
+    monkeypatch.setattr(defects, "TAIL_SIGMA", 0.0)  # 하한 = 기하평균 97.33
+    df = pd.DataFrame({"class_id": 3, "area": [97, 97, 98]})
+    defects.mark_tails(df)
+    assert df["tail"].tolist() == ["low", "low", "high"]
+
+
+def script():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "stage1_prepare.py"
+    spec = importlib.util.spec_from_file_location("stage1_prepare", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_expected_values():
+    m = script()
+    assert m.EXPECTED_COUNT == {1: 2071, 2: 218, 3: 9993, 4: 1324}
+    assert m.EXPECTED_LOW == {1: 171.1, 2: 413.1, 3: 97.1, 4: 141.6}
+
+
+def test_expected_check_tolerance(tmp_path, monkeypatch):
+    m = script()
+    pd.DataFrame({"class_id": [1, 1], "area": [100, 100], "tail": ["none", "none"]}
+                 ).to_csv(tmp_path / "defects.csv", index=False)
+    monkeypatch.setattr(m, "EXPECTED_COUNT", {1: 2})
+    for low, match in ((100.05, True), (100.2, False)):
+        monkeypatch.setattr(m, "EXPECTED_LOW", {1: low})
+        assert m.expected_check(tmp_path, None)["match"] is match
