@@ -14,8 +14,8 @@ from casda import cells, defects, empty_dist, groups, paths, rle, steel_mask  # 
 STAGES = ["defects", "steel", "cells", "empty", "groups"]
 OUTPUTS = {"defects": ["defects.csv"], "steel": ["steel_mask.csv"], "cells": ["cells.npz", "cell_edges.json"],
            "empty": ["empty_dist.npz"], "groups": ["groups_preview/summary.csv"]}
-EXPECTED_COUNT = {1: 2071, 2: 218, 3: 9995, 4: 1324}
-EXPECTED_LOW = {1: 171, 2: 413, 3: 97, 4: 142}
+EXPECTED_COUNT = {1: 2071, 2: 218, 3: 9993, 4: 1324}
+EXPECTED_LOW = {1: 171.1, 2: 413.1, 3: 97.1, 4: 141.6}
 
 
 def read_csv(path):
@@ -83,7 +83,7 @@ def expected_check(out, limit):
     low = {c: b[0] for c, b in defects.mark_tails(df).items()}
     match = None
     if not limit:
-        match = count == EXPECTED_COUNT and all(abs(low.get(c, 0) - v) <= 1 for c, v in EXPECTED_LOW.items())
+        match = count == EXPECTED_COUNT and all(abs(low.get(c, 0) - v) <= 0.1 for c, v in EXPECTED_LOW.items())
     return dict(defects=dict(total=sum(count.values()), per_class=count, expected=EXPECTED_COUNT),
                 bounds=dict(low=low, expected=EXPECTED_LOW), match=match)
 

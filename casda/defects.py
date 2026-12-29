@@ -30,7 +30,7 @@ def mark_tails(df):
     bounds = {}
     for c, g in df.groupby("class_id"):
         lg = np.log10(g.area.astype(float))
-        mu, sd = lg.mean(), lg.std(ddof=0)
+        mu, sd = lg.mean(), lg.std(ddof=1)
         lo, hi = 10 ** (mu - TAIL_SIGMA * sd), 10 ** (mu + TAIL_SIGMA * sd)
         df.loc[g.index[g.area < lo], "tail"] = "low"
         df.loc[g.index[g.area > hi], "tail"] = "high"
