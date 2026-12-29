@@ -77,3 +77,55 @@ def test_images_without_class_defect_are_minus_one():
     out = hierarchy.final_groups(cells, label, df)
     assert out[1].tolist() == [0] * 40 + [-1] * 40
     assert (out[2] == -1).all()
+
+
+def test_subtypes_otsu_and_order():
+    rows = [(1.5, 0.95)] * 20 + [(1.5, 0.6)] * 20 + [(10.0, 0.95)] * 20 + [(10.0, 0.6)] * 20
+    df = pd.DataFrame(rows, columns=["aspect", "solidity"]).assign(class_id=2, tail="none")
+    df.loc[len(df)] = [50.0, 0.1, 2, "low"]  # 기준값에는 안 쓰고 판정은 한다
+    sub, cuts = hierarchy.subtypes(df)
+    assert sub.dtype == np.int8 and sub.tolist() == [2] * 20 + [1] * 20 + [0] * 40 + [0]
+    assert list(cuts) == ["2"] and 1.5 < cuts["2"]["aspect"] < 10 and 0.6 < cuts["2"]["solidity"] < 0.95
+
+
+SHAPE = {0: (10.0, 0.9), 1: (1.5, 0.6), 2: (1.5, 0.95)}
+
+
+def leaf_input(spec):
+    """spec: [(class, 그룹, subtype, 개수[, tail])]. 이미지 하나에 결함 하나."""
+    rows, group, sub = [], [], []
+    for c, g, s, n, *tail in spec:
+        rows += [(c, *SHAPE[s], tail[0] if tail else "none")] * n
+        group += [g] * n
+        sub += [s] * n
+    df = pd.DataFrame(rows, columns=["class_id", "aspect", "solidity", "tail"])
+    df["image_id"] = [f"i{i:04d}" for i in range(len(df))]
+    label = np.array(group, np.int16)
+    bg = {c: np.where(df.class_id == c, label, -1).astype(np.int16) for c in (1, 2, 3, 4)}
+    return hierarchy.leaves(df, np.array(sub, np.int8), df.image_id.to_numpy(), bg)
+
+
+def test_small_leaf_merges_into_nearest():
+    leaf, h = leaf_input([(1, 0, 0, 30), (1, 0, 1, 19), (1, 0, 2, 40), (1, 0, 2, 1, "low")])
+    assert leaf.dtype == np.int16 and leaf.tolist() == [0] * 30 + [1] * 59 + [-1]
+    assert list(h.columns) == ["leaf", "class_id", "bg_group", "subtype", "n_masks", "merged_from"]
+    assert h.values.tolist() == [[0, 1, 0, "linear_scratch", 30, ""],
+                                 [1, 1, 0, "compact_blob", 59, "c1_g0_irregular;c1_g0_compact_blob"]]
+
+
+def test_leaf_of_20_stays():
+    _, h = leaf_input([(1, 0, 1, 20), (1, 0, 2, 40)])
+    assert h.n_masks.tolist() == [20, 40] and h.merged_from.tolist() == ["", ""]
+
+
+def test_leaf_merge_repeats():
+    _, h = leaf_input([(1, 0, 1, 7), (1, 0, 2, 5), (1, 0, 0, 40)])
+    assert h.values.tolist() == [[0, 1, 0, "linear_scratch", 52,
+                                  "c1_g0_linear_scratch;c1_g0_irregular;c1_g0_compact_blob"]]
+
+
+def test_leaf_under_20_total_is_one_and_numbering_order():
+    leaf, h = leaf_input([(3, 1, 2, 25), (1, 5, 1, 4), (1, 5, 2, 9), (1, 2, 0, 21)])
+    assert h[["class_id", "bg_group", "subtype", "n_masks"]].values.tolist() == [
+        [1, 2, "linear_scratch", 21], [1, 5, "compact_blob", 13], [3, 1, "compact_blob", 25]]
+    assert leaf.tolist() == [2] * 25 + [1] * 13 + [0] * 21
