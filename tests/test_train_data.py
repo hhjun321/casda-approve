@@ -1,3 +1,6 @@
+import importlib.util
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -155,3 +158,22 @@ def test_batch_is_same_with_threads(dirs):
     rows, seeds = np.array([0, 1, 0]), np.array([1, 2, 3])
     for x, y in zip(data.batch(rows, seeds, workers=0), data.batch(rows, seeds, workers=4)):
         assert np.array_equal(x["image"], y["image"]) and x["prompt"] == y["prompt"]
+
+
+def test_l4_summary():
+    """T3: 추천 B와 스텝 상한. 측정 자체는 Colab에서."""
+    path = Path(__file__).resolve().parents[1] / "scripts" / "measure_l4.py"
+    spec = importlib.util.spec_from_file_location("measure_l4", path)
+    measure = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(measure)
+
+    def run(B, bucket, sec, mem, oom=False):
+        return dict(B=B, bucket=bucket, batch=B, step_sec_median=sec, max_mem_gb=mem, oom=oom)
+
+    runs = [run(1, 0, 1.0, 10), run(1, 1, 2.0, 10), run(2, 0, 2.0, 17), run(2, 1, 4.0, 12),
+            run(4, 0, 3.0, 18), run(4, 1, 6.0, 12), run(8, 0, None, None, True), run(8, 1, 9.0, 12)]
+    probs = {B: {0: 0.75, 1: 0.25} for B in (1, 2, 4, 8)}
+    out = measure.summarize(runs, 20.0, probs, 1000)  # 85% = 17
+    assert out["recommended_B"] == 2
+    assert out["max_steps"] == 320  # floor(1000 * 0.8 / (0.75*2 + 0.25*4))
+    assert measure.summarize(runs, 10.0, probs, 1000)["max_steps"] is None
