@@ -28,7 +28,7 @@ tests/test_contract.py      # stage2 산출물 계약 검사 추가
 - 띠: mask 바깥 8px(원본 px), SOP 용어집과 같다.
 
 ### crops.py — 일반 결함 (SOP 2단계 4번)
-- 상자: bbox에 여백 16px씩(합 32px) → `w0 = w+32`, `h0 = h+32`, 긴 변 `L = max(w0, h0)`.
+- 상자: bbox에 여백 16px씩(합 32px) → `w0 = w+32`, `h0 = min(h+32, 256)`(이미지 높이를 넘지 않게 자름, `corrections.md` C1), 긴 변 `L = max(w0, h0)`. 세로가 긴 결함은 L = 256 → z = 2 세로 bucket 일반 crop.
 - `L > 256`이면 넓은 결함(아래). 아니면:
   - 배율 `z = min(cap_c, 512 / L)`. `L ≤ 256`이므로 z ≥ 2.
   - bucket: 상자 방향(가로가 길면 4~6, 세로가 길면 1~3, 같으면 0)에서 짧은 변이 `상자 짧은 변 × z` 이상인 것 중 가장 작은 것. 없으면 0(512×512). 이렇게 하면 창이 상자를 항상 덮는다(가까운 비율만 보면 짧은 변이 상자보다 짧아질 수 있음).
@@ -38,7 +38,7 @@ tests/test_contract.py      # stage2 산출물 계약 검사 추가
 - cap ∈ {3, 4, 6}마다 계산해 `crops_cap{3,4,6}.npz`에 저장한다(S4). 상한은 class 공통 값으로 파일마다 하나. class별로 다른 상한은 학습 때 class마다 파일을 골라 조합한다.
 
 ### crops.py — 넓은 결함 창 후보 (S7, SOP 2단계 4번 L2·T1')
-- `L > 256`: z = 2, bucket 0, 원본 창 256×256. cap과 무관하므로 `wide_windows.npz` 하나에 저장한다.
+- `L > 256`(곧 `w+32 > 256`, 가로 폭이 넓은 결함): z = 2, bucket 0, 원본 창 256×256. cap과 무관하므로 `wide_windows.npz` 하나에 저장한다.
 - 후보: x0 = 0, 64, …, 1344 중 창 가운데(x0+128)가 결함 bbox 가로 범위 안에 드는 것. y0 = 0(높이가 256).
 - 조건 1 경계: 중심 결함을 뺀 모든 결함(class 무관, `tail` 무관) 중 창과 겹치는 것은 bbox가 창 안에 다 들어와야 한다.
 - 조건 2 검은 영역: 창의 검은 비율 ≤ 10%.
@@ -82,7 +82,7 @@ tests/test_contract.py      # stage2 산출물 계약 검사 추가
 - `test_crop_loader.py`: 출력 크기 = bucket, 힌트에 같은 class만·팽창 없음, 다른 class 영역이 loss 0, 넓은 결함 후보 가중 뽑기, 검은 영역 재추첨.
 - `test_contract.py`: stage2 smoke 출력 키·shape·dtype, `defect_id`가 중심 결함과 1:1, train/val 이미지 겹침 없음, 가중치 합 1.
 - smoke: `--limit 200`(stage1 smoke 출력 위에서).
-- 전체 로컬 실행 1회(`OUT=tools/validation/out/casda002_full`): summary 수치를 evidence에 기록. 참고값(약식 계산, 상한 4, 넓은 결함 제외): 겹침 IoU ≥ 0.5 crop C1 72 / C2 0 / C3 190 / C4 4. 전체 중심 결함 13,606(C1 2,071 / C2 218 / C3 9,993 / C4 1,324) = crop 행 수.
+- 전체 로컬 실행 1회(`OUT=tools/validation/out/casda002_full`): summary 수치를 evidence에 기록. 넓은 결함 1,161개(C3 863 / C4 298), 창 후보 0개인 넓은 결함 0개(검은 영역 조건 적용 전). 참고값(약식 계산, 상한 4, 넓은 결함 제외): 겹침 IoU ≥ 0.5 crop C1 72 / C2 0 / C3 190 / C4 4. 전체 중심 결함 13,606(C1 2,071 / C2 218 / C3 9,993 / C4 1,324) = crop 행 수.
 
 ## 5. 범위 밖
 - loss 계산, 학습 루프, 뒤집기, 조기 종료, checkpoint, L4 측정(CASDA-005).
