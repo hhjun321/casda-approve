@@ -1,0 +1,16 @@
+{
+  "cap": {"1": 4, "2": 4, "3": 4, "4": 4},
+  "B": 1,
+  "lr": 1e-5,
+  "weight_decay": 1e-2,
+  "warmup": 0,
+  "loss_ratio": [1, 0.5, 0.1],
+  "snr_gamma": 5.0,
+  "eval_every": 500,
+  "patience": 5,
+  "max_steps": 20000,
+  "seed": 42,
+  "base_model": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "controlnet_init": "lllyasviel/sd-controlnet-canny",
+  "num_workers": 4
+}
