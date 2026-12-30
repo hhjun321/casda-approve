@@ -46,7 +46,7 @@ def test_min_snr_weight():
 class Tiny(torch.nn.Module):
     def __init__(self):
         super().__init__()
-        self.linear = torch.nn.Linear(4, 1)
+        self.linear = torch.nn.Linear(4096, 1)  # bitsandbytes는 4096개 이상만 8bit로 둔다
 
     def save_pretrained(self, path, safe_serialization=True):
         from safetensors.torch import save_file
@@ -65,7 +65,7 @@ def setup(seed, optimizer=torch.optim.AdamW):
 
 def step(model, opt, scheduler, sampler):
     rows, _ = sampler.next()
-    model.linear(torch.randn(len(rows), 4, device=model.linear.weight.device)).square().mean().backward()
+    model.linear(torch.randn(len(rows), 4096, device=model.linear.weight.device)).square().mean().backward()
     opt.step()
     scheduler.step()
     opt.zero_grad(set_to_none=True)
