@@ -147,11 +147,11 @@ def test_summary_json():
 
 
 def central():
+    """중심 결함 행. stage2 --limit N은 defects.csv의 앞 이미지 N장만 쓴다."""
     d = table("defects.csv")
-    d = d[d["tail"] != "low"]
-    # stage2 --limit은 stage1 출력의 앞 이미지만 쓸 수 있다
-    images = pd.read_csv(ROOT2 / "holdout.csv").image_id
-    return d[d.image_id.isin(images)]
+    limit = json.loads((ROOT2 / "summary.json").read_text(encoding="utf-8"))["options"]["limit"]
+    d = d[d.image_id.isin(d.image_id.unique()[:limit])]
+    return d[d["tail"] != "low"]
 
 
 def test_holdout_csv():
