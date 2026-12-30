@@ -63,13 +63,13 @@ def test_other_class_and_band_is_ignored():
     x0, y0 = out["x0"], out["y0"]
     y, at = (105 - y0) * 4, lambda x: (x - x0) * 4
     assert out["ignore"][y, at(655)] and not out["hint"][y, at(655)]
-    assert x0 == 592 and out["ignore"][y, at(667)] and not out["ignore"][y, at(668)]  # 띠 8px
+    assert x0 == 608 and out["ignore"][y, at(667)] and not out["ignore"][y, at(668)]  # 띠 8px
     assert not out["ignore"][y, at(710)]
 
 
 def test_band_from_defect_outside_window():
     c = crop(700, 100, 20, 20)
-    d = defects((3, (700, 100, 20, 20)), (1, (582, 100, 5, 5)))  # 창(x0=592) 밖 5px
+    d = defects((3, (700, 100, 20, 20)), (1, (600, 100, 5, 5)))  # 창(x0=608) 밖
     out = crop_loader.load(c, IMAGE, DARK0, d, Rng(c["x_min"], c["y_min"]))
     assert out["ignore"][(102 - out["y0"]) * 4, 0]
 
@@ -77,7 +77,7 @@ def test_band_from_defect_outside_window():
 def test_dark_redraw_then_center():
     c = crop(700, 100, 20, 20)
     dark = DARK0.copy()
-    dark[:, :620] = True  # x_min 창은 검고, 가운데 창은 괜찮다
+    dark[:, :630] = True  # x_min 창은 검고, 가운데 창은 괜찮다
     d = defects((3, (700, 100, 20, 20)))
     ok = c["x_max"]
     rng = Rng(c["x_min"], c["y_min"], ok, c["y_min"])
