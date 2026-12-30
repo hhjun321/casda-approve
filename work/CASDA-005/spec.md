@@ -9,3 +9,9 @@
 - T2 배치: bucket을 그 bucket crop 가중치 합에 비례해 고른 뒤, bucket 안에서 가중치로 배치 크기만큼 뽑는다. 한 배치는 같은 bucket.
 - T3 class별 상한: 설정 dict(기본 `{1: 4, 2: 4, 3: 4, 4: 4}`). class마다 해당 `crops_cap{n}.npz` 행을 골라 합친다. 값은 CASDA-006.
 - T4 검증·조기 종료: 고정 seed(noise, timestep)로 검증 loss를 영역별(안/띠/바깥)로 기록. 평가 주기와 인내 횟수 N은 설정값(CASDA-006에서 정함). 생성 샘플 몇 장을 함께 저장.
+- 사실(investigator, 원본 `D:\project\CASDA\CASDA\scripts\train_controlnet.py`): SD1.5 + `lllyasviel/sd-controlnet-canny`, ControlNet만 학습. 512 정사각 고정·bucket 없음, 힌트는 mask·edge·texture 3채널 합성, 검증 split·검증 loss 없음, 일반 AdamW만, 좌우 뒤집기만. resume 버그 2건(optimizer 생성 뒤 ControlNet 객체 교체 → 불러온 가중치 미갱신, accumulation>1이면 재시작 스텝 어긋남). 이 PC는 GPU 없음, torch 깨짐(`No module named 'torchgen'`), diffusers 없음.
+- T5 학습 코드: 원본을 복사하지 않고 새로 짠다(`casda/train.py`, `scripts/train_controlnet.py`). 원본에서는 Min-SNR 계산, 모델 불러오기, checkpoint 삭제 로직만 옮긴다. S3을 대체한다.
+- T6 기반 모델: `stable-diffusion-v1-5/stable-diffusion-v1-5`(runwayml 저장소 내려감, 공식 미러), ControlNet 시작 `lllyasviel/sd-controlnet-canny`. 둘 다 설정값. 받아지는지는 Colab 첫 실행에서 확인.
+- T7 의존성: `requirements-train.txt`(torch, diffusers, transformers, bitsandbytes, safetensors, Colab L4 버전 고정). `requirements.txt`는 그대로.
+- T8 정밀도·resume: 고정 모델 bf16, ControlNet fp32 가중치 + bf16 autocast, bf16에서 GradScaler 없음. checkpoint = ControlNet, optimizer, lr scheduler, step, 난수 상태(torch·numpy·샘플러), 최고 검증 loss, 조기 종료 카운트. 최근 3개 + 최고 검증 1개. resume 왕복 테스트(같은 다음 배치·같은 가중치).
+- T9 테스트: 로컬은 numpy 부분(샘플러, prompt, 뒤집기 일치, max-pool), Colab L4는 torch 부분(영역 loss, resume 왕복, 짧은 학습 smoke)을 노트북 출력으로 evidence에. Colab 실행은 사용자가 한다.
