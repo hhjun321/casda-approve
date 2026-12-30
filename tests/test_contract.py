@@ -81,9 +81,64 @@ def test_groups_preview():
         assert s[s.K == k].n_images.tolist() == np.bincount(z["label"], minlength=k).tolist()
 
 
+def test_defect_cells_npz():
+    d = table("defects.csv")
+    z = np.load(ROOT / "defect_cells.npz")
+    assert sorted(z.files) == ["defect_id", "footprint", "ring"]
+    assert z["defect_id"].tolist() == d.defect_id.tolist()
+    for key in ("footprint", "ring"):
+        assert z[key].shape == (len(d), 100) and z[key].dtype == bool
+    assert z["footprint"].any(axis=1).all() and not (z["footprint"] & z["ring"]).any()
+
+
+def test_bg_groups_npz():
+    z = np.load(ROOT / "bg_groups.npz")
+    k10 = np.load(ROOT / "groups_preview" / "K10.npz")
+    assert sorted(z.files) == ["image_id", "label", "label_c1", "label_c2", "label_c3", "label_c4"]
+    assert z["image_id"].tolist() == np.load(ROOT / "cells.npz")["image_id"].tolist()
+    assert np.array_equal(z["label"], k10["label"]) and z["label"].dtype == np.int16
+    d = table("defects.csv")
+    for c in (1, 2, 3, 4):
+        new = z[f"label_c{c}"]
+        has = np.isin(z["image_id"], d[(d.class_id == c) & (d["tail"] != "low")].image_id)
+        assert new.shape == z["label"].shape and new.dtype == np.int16
+        assert np.array_equal(new >= 0, has) and set(new[has]) <= set(z["label"].tolist())
+        n = np.unique(new[has], return_counts=True)[1]
+        assert len(n) <= 1 or n.min() >= 30
+
+
+def test_defect_leaf_and_hierarchy():
+    d = table("defects.csv")
+    z = np.load(ROOT / "defect_leaf.npz")
+    assert sorted(z.files) == ["defect_id", "leaf", "subtype"]
+    assert z["defect_id"].tolist() == d.defect_id.tolist()
+    assert z["subtype"].shape == z["leaf"].shape == (len(d),)
+    assert z["subtype"].dtype == np.int8 and z["leaf"].dtype == np.int16 and set(z["subtype"]) <= {0, 1, 2}
+    assert np.array_equal(z["leaf"] == -1, (d["tail"] == "low").to_numpy())
+
+    h = table("hierarchy.csv")
+    assert list(h.columns) == ["leaf", "class_id", "bg_group", "subtype", "n_masks", "merged_from"]
+    assert h.leaf.tolist() == list(range(len(h)))
+    assert set(h.subtype) <= {"linear_scratch", "irregular", "compact_blob"}
+    assert h.n_masks.sum() == (z["leaf"] >= 0).sum()
+    assert np.bincount(z["leaf"][z["leaf"] >= 0], minlength=len(h)).tolist() == h.n_masks.tolist()
+    alone = h.groupby(["class_id", "bg_group"]).leaf.transform("size") == 1
+    assert ((h.n_masks >= 20) | alone).all()
+
+
+def test_subtype_cuts_json():
+    cuts = json.loads((ROOT / "subtype_cuts.json").read_text(encoding="utf-8"))
+    d = table("defects.csv")
+    assert list(cuts) == [str(c) for c in sorted(set(d[d["tail"] != "low"].class_id))]
+    for v in cuts.values():
+        assert v["aspect"] >= 1 and 0 < v["solidity"] <= 1
+
+
 def test_summary_json():
     s = json.loads((ROOT / "summary.json").read_text(encoding="utf-8"))
-    assert list(s["stages"]) == ["defects", "steel", "cells", "empty", "groups"]
+    assert list(s["stages"]) == ["defects", "steel", "cells", "empty", "groups", "hierarchy"]
     for st in s["stages"].values():
         assert {"status", "seconds", "input", "output"} <= set(st)
     assert {"defects", "bounds", "match"} <= set(s["expected_check"]) and "limit" in s["options"]
+    assert s["expected_check"]["subtype_cuts"] is None or "match" in s["expected_check"]["subtype_cuts"]
+    assert {"groups", "leaves", "merged_leaves"} == set(s["hierarchy"])
